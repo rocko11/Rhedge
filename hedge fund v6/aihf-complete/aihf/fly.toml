@@ -1,0 +1,29 @@
+# Fly.io. Set secrets first, then deploy:
+#   fly secrets set AIHF_TOKEN=$(python -c "import secrets;print(secrets.token_urlsafe(32))") \
+#                   FINANCIAL_DATASETS_API_KEY=... \
+#                   AIHF_ALLOW_ORIGIN=https://your-site.netlify.app
+#   fly deploy
+app = "aihf-desk"
+primary_region = "ewr"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PORT = "8420"
+
+[http_service]
+  internal_port = 8420
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    path = "/api/config"
+    interval = "30s"
+    timeout = "5s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

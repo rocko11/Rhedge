@@ -1,0 +1,38 @@
+name: Balanced Multi-Strategy
+description: Quality + value core, momentum overlay, valuation gate.
+starting_capital: 1000000
+benchmark: SPY
+rebalance: monthly
+lookback_days: 400
+data_provider: synthetic
+seed: 7
+alpha_models:
+  quality: 1.5
+  value: 1.2
+  valuation: 1.0
+  momentum: 1.0
+  growth: 0.8
+  sentiment: 0.5
+risk:
+  max_position_weight: 0.15
+  max_gross_exposure: 1.0
+  max_net_exposure: 1.0
+  min_net_exposure: 0.0
+  max_names: 12
+  allow_shorts: false
+  cash_floor: 0.03
+  max_drawdown_stop: 0.25
+  vol_target: null
+  max_turnover_per_cycle: 1.0
+costs:
+  commission_bps: 1.0
+  slippage_bps: 5.0
+  borrow_bps_annual: 50.0
+  cash_yield_annual: 0.04
+llm:
+  enabled: false
+  provider: anthropic
+  model: claude-sonnet-4-6
+  max_tokens: 1000
+  temperature: 0.0
+  weight: 0.2

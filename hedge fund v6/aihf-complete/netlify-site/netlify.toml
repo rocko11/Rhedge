@@ -1,0 +1,24 @@
+# Static deploy. There is no build step and no backend: the Python engine
+# runs in the visitor's browser under WebAssembly.
+[build]
+  publish = "."
+  command = ""
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+# The source bundle and the bridge are content-addressed by deploy, so they
+# can be cached hard; index.html must not be.
+[[headers]]
+  for = "/aihf-src.json"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aihf"
+version = "0.1.0"
+description = "A multi-model systematic equity research desk. Research software — places no orders."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+live = ["requests>=2.31", "yfinance>=0.2.40"]
+llm = ["anthropic>=0.40"]
+dev = ["pytest>=8.0", "ruff>=0.6", "requests>=2.31"]
+all = ["requests>=2.31", "yfinance>=0.2.40", "anthropic>=0.40", "pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+aihf = "aihf.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aihf"]
+artifacts = ["src/aihf/web/*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 160
+target-version = "py310"

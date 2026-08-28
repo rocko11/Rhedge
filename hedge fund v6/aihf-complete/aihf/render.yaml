@@ -1,0 +1,21 @@
+# Render blueprint. Set the two secrets in the dashboard — never in this file.
+services:
+  - type: web
+    name: aihf-desk
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /api/config
+    envVars:
+      # Gates this API. Generate: python -c "import secrets; print(secrets.token_urlsafe(32))"
+      - key: AIHF_TOKEN
+        generateValue: true
+      # Your data vendor key. Stays on the server; never reaches the browser.
+      - key: FINANCIAL_DATASETS_API_KEY
+        sync: false
+      # Optional: only needed if a mandate enables the LLM analyst.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # The origin of your static frontend, e.g. https://your-site.netlify.app
+      - key: AIHF_ALLOW_ORIGIN
+        sync: false

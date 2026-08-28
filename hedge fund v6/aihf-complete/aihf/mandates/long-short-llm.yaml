@@ -1,0 +1,49 @@
+name: Long/Short Vol-Targeted
+description: >-
+  Momentum and quality core, run both ways, with an LLM analyst as a
+  minority voice. Gross is scaled to hit a 12% volatility target.
+
+starting_capital: 2000000
+benchmark: SPY
+rebalance: weekly
+lookback_days: 500
+data_provider: synthetic
+seed: 7
+
+alpha_models:
+  momentum: 2.0
+  quality: 1.5
+  valuation: 1.0
+  value: 0.8
+  sentiment: 0.4
+
+risk:
+  max_position_weight: 0.08
+  max_gross_exposure: 1.60
+  max_net_exposure: 0.60
+  min_net_exposure: -0.40
+  max_names: 25
+  allow_shorts: true
+  cash_floor: 0.05
+  max_drawdown_stop: 0.18
+  vol_target: 0.12
+  # Weekly rebalancing on a 25-name book gets expensive fast. Capping
+  # turnover throttles toward the target instead of jumping to it.
+  max_turnover_per_cycle: 0.25
+
+costs:
+  commission_bps: 1.5
+  slippage_bps: 8.0
+  borrow_bps_annual: 75.0
+  cash_yield_annual: 0.042
+
+llm:
+  enabled: true
+  provider: anthropic
+  model: claude-sonnet-4-6
+  max_tokens: 1000
+  temperature: 0.0
+  # Deliberately a minority stake. The LLM sees the same fact sheet as the
+  # quantitative models and gets roughly one vote in six; it is a
+  # tiebreaker and a source of written reasoning, not the strategy.
+  weight: 0.6

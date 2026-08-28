@@ -1,0 +1,877 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>aihf desk</title>
+<style>
+:root{
+  --ink:#0C1520; --panel:#13202F; --panel-2:#182B3E; --rule:#24384E; --rule-soft:rgba(36,56,78,.55);
+  --text:#E4EBF3; --muted:#8398B2; --jade:#4FB286; --rose:#D9646E; --brass:#C8A24A;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--ink);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+
+/* ---- masthead ---- */
+.masthead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  padding:18px 24px;border-bottom:2px solid var(--brass)}
+.wordmark{font-family:var(--mono);font-size:19px;letter-spacing:-.02em;font-weight:600}
+.wordmark b{color:var(--brass)}
+.tagline{color:var(--muted);font-size:13.5px;margin-right:auto}
+.chip{font-family:var(--mono);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
+  padding:4px 9px;border:1px solid var(--rule);border-radius:3px;color:var(--muted)}
+.chip.warn{border-color:rgba(200,162,74,.5);color:var(--brass)}
+
+/* ---- shell ---- */
+.app{display:grid;grid-template-columns:322px minmax(0,1fr);gap:0;align-items:start}
+.rail{border-right:1px solid var(--rule);padding:20px;position:sticky;top:0;max-height:100vh;overflow-y:auto}
+main{padding:20px 24px 72px;min-width:0}
+
+.group{margin-bottom:22px}
+.group>h2{margin:0 0 10px;font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted);font-weight:500}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px}
+input[type=text],input[type=number],input[type=date],select,textarea{
+  width:100%;background:var(--panel);border:1px solid var(--rule);border-radius:4px;
+  padding:8px 10px;font-family:var(--mono);font-size:13px}
+textarea{resize:vertical;min-height:66px;line-height:1.45}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--brass);outline-offset:1px;border-color:var(--brass)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.field{margin-bottom:11px}
+
+/* model weight sliders */
+.model{display:grid;grid-template-columns:1fr 40px;gap:8px;align-items:center;margin-bottom:7px}
+.model .name{font-family:var(--mono);font-size:12.5px}
+.model .name small{display:block;color:var(--muted);font-size:10.5px;font-family:var(--sans)}
+.model output{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+input[type=range]{width:100%;accent-color:var(--brass);background:transparent;margin:3px 0}
+.model.off .name{color:var(--muted);opacity:.55}
+
+.actions{display:grid;gap:9px;position:sticky;bottom:0;background:var(--ink);padding-top:12px}
+button.go{background:var(--brass);color:#12100A;border:0;border-radius:4px;padding:11px;
+  font-weight:600;font-size:14px;cursor:pointer}
+button.go.ghost{background:transparent;color:var(--text);border:1px solid var(--rule)}
+button.go:hover:not(:disabled){filter:brightness(1.08)}
+button.go.ghost:hover:not(:disabled){border-color:var(--brass);color:var(--brass);filter:none}
+button:disabled{opacity:.45;cursor:progress}
+
+/* ---- panels ---- */
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:18px 20px;margin-bottom:18px}
+.panel>h2{margin:0 0 14px;font-family:var(--mono);font-size:10.5px;letter-spacing:.13em;
+  text-transform:uppercase;color:var(--muted);font-weight:500}
+.panel>h2 span{color:var(--brass);letter-spacing:0;text-transform:none;font-size:11.5px}
+
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:1px;
+  background:var(--rule);border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin-bottom:18px}
+.cell{background:var(--panel);padding:13px 15px}
+.cell .k{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.cell .v{font-family:var(--mono);font-size:19px;letter-spacing:-.015em}
+.pos{color:var(--jade)} .neg{color:var(--rose)} .dim{color:var(--muted)}
+
+/* ---- conviction ledger (the signature) ---- */
+.ledger{display:flex;flex-direction:column}
+.lhead,.lrow{display:grid;grid-template-columns:74px 62px 96px minmax(120px,1fr) 56px 22px;
+  gap:10px;align-items:center}
+.lhead{font-family:var(--sans);font-size:10px;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--muted);padding-bottom:9px;border-bottom:1px solid var(--rule)}
+.lhead>*:nth-child(3),.lhead>*:nth-child(5){text-align:right}
+.lrow{padding:9px 0;border-bottom:1px solid var(--rule-soft);cursor:pointer;background:none;border-left:0;
+  border-right:0;border-top:0;width:100%;text-align:left;font:inherit}
+.lrow:hover{background:rgba(200,162,74,.05)}
+.lrow:focus-visible{outline:2px solid var(--brass);outline-offset:-2px}
+.sym{font-family:var(--mono);font-size:13.5px;color:var(--brass)}
+.act{font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;padding:2px 6px;border-radius:3px;
+  border:1px solid currentColor;justify-self:start}
+.act.buy,.act.cover{color:var(--jade)} .act.sell,.act.short{color:var(--rose)} .act.hold{color:var(--muted)}
+.flow{font-family:var(--mono);font-size:12px;text-align:right;color:var(--muted)}
+.flow b{color:var(--text);font-weight:400}
+.conv{font-family:var(--mono);font-size:12.5px;text-align:right}
+.caret{color:var(--muted);font-size:11px;text-align:center;transition:transform .15s}
+.lrow[aria-expanded=true] .caret{transform:rotate(90deg)}
+
+/* diverging bar */
+.bar{position:relative;height:14px;background:var(--panel-2);border-radius:2px;overflow:hidden}
+.bar::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:1px;background:var(--rule);z-index:2}
+.bar i{position:absolute;top:2px;bottom:2px;border-radius:1px}
+.bar i.p{left:50%;background:var(--jade)} .bar i.n{right:50%;background:var(--rose)}
+.bar.gate i{opacity:.34}
+
+.detail{padding:4px 0 16px;border-bottom:1px solid var(--rule-soft)}
+.detail .why{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin:0 0 12px;
+  padding:8px 10px;background:var(--panel-2);border-left:2px solid var(--rule);border-radius:0 3px 3px 0}
+.mrow{display:grid;grid-template-columns:110px minmax(90px,1fr) 52px;gap:10px;align-items:center;
+  padding:6px 0 6px 8px}
+.mrow .mname{font-family:var(--mono);font-size:11.5px}
+.mrow .mval{font-family:var(--mono);font-size:11px;text-align:right;color:var(--muted)}
+.mrow .note{grid-column:1/-1;font-size:11.5px;color:var(--muted);padding-left:8px;line-height:1.45;
+  margin-top:-2px;word-break:break-word}
+
+/* ---- tables ---- */
+table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:12.5px}
+thead th{text-align:right;font-family:var(--sans);font-size:10px;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--muted);font-weight:500;padding:0 0 8px;border-bottom:1px solid var(--rule)}
+thead th:first-child{text-align:left}
+td{text-align:right;padding:7px 0;border-bottom:1px solid var(--rule-soft)}
+td:first-child{text-align:left;color:var(--brass)}
+td.note{text-align:left;color:var(--muted);font-size:11.5px;padding-left:14px;white-space:normal;
+  font-family:var(--sans)}
+
+.notes{list-style:none;margin:0;padding:0;font-size:13px}
+.notes li{padding:6px 0 6px 16px;position:relative;color:var(--muted)}
+.notes li::before{content:"";position:absolute;left:0;top:14px;width:6px;height:1px;background:var(--brass)}
+.notes li.hit{color:var(--brass)}
+
+/* ---- charts ---- */
+svg.chart{width:100%;height:auto;display:block}
+svg .gridline{stroke:var(--rule);stroke-width:1}
+svg .eq{fill:none;stroke:var(--jade);stroke-width:2;stroke-linejoin:round}
+svg .bm{fill:none;stroke:var(--muted);stroke-width:1.3;stroke-dasharray:5 4}
+svg .dd{fill:rgba(217,100,110,.24);stroke:var(--rose);stroke-width:1.1}
+svg .tick{fill:var(--muted);font-family:var(--mono);font-size:10px}
+.legend{font-family:var(--mono);font-size:11px;color:var(--muted);float:right}
+.key{display:inline-block;width:15px;height:2px;margin:0 6px 0 14px;vertical-align:middle}
+.key.a{background:var(--jade)} .key.b{background:var(--muted)}
+
+/* ---- downloads ---- */
+.downloads{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.dl{background:transparent;border:1px solid var(--rule);border-radius:4px;color:var(--text);
+  padding:7px 12px;font-family:var(--mono);font-size:11.5px;cursor:pointer;display:inline-flex;
+  align-items:center;gap:7px}
+.dl:hover:not(:disabled){border-color:var(--brass);color:var(--brass)}
+.dl:disabled{opacity:.45;cursor:progress}
+.dl .ext{color:var(--muted);font-size:10px}
+.dl:hover:not(:disabled) .ext{color:inherit}
+.dl-note{color:var(--muted);font-size:12px;margin:10px 0 0;width:100%}
+
+/* ---- status ---- */
+.status{padding:11px 14px;border-radius:4px;margin-bottom:18px;font-size:13.5px}
+.status.err{background:rgba(217,100,110,.12);border-left:3px solid var(--rose);color:#F3C9CD}
+.status.info{background:rgba(200,162,74,.09);border-left:3px solid var(--brass);color:#EBDDBC}
+.status.busy{background:var(--panel);border-left:3px solid var(--brass);color:var(--muted);
+  font-family:var(--mono);font-size:12.5px}
+.empty{color:var(--muted);font-size:13.5px;margin:0}
+footer{color:var(--muted);font-size:12px;padding:0 24px 28px;grid-column:1/-1}
+footer strong{color:var(--text)}
+
+.tabs{display:flex;gap:2px;margin-bottom:18px;border-bottom:1px solid var(--rule)}
+.tab{background:none;border:0;border-bottom:2px solid transparent;padding:9px 15px;cursor:pointer;
+  font-family:var(--mono);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.tab[aria-selected=true]{color:var(--brass);border-bottom-color:var(--brass)}
+[hidden]{display:none!important}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .rail{position:static;max-height:none;border-right:0;border-bottom:1px solid var(--rule)}
+  main{padding:18px 16px 60px}
+  .lhead,.lrow{grid-template-columns:60px 54px minmax(70px,1fr) 46px 20px}
+  .lhead>*:nth-child(3),.lrow>*:nth-child(3){display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <span class="wordmark">ai<b>hf</b> desk</span>
+  <span class="tagline">Multi-model systematic equity research</span>
+  <span class="chip warn">no orders placed</span>
+  <span class="chip" id="provider-chip">—</span>
+</header>
+
+<div class="app">
+
+  <aside class="rail">
+    <div class="group">
+      <h2>Universe</h2>
+      <div class="field">
+        <label for="tickers">Tickers — the mandate never names these</label>
+        <textarea id="tickers" spellcheck="false">AAPL, MSFT, NVDA, JPM, XOM, PG, KO, UNH, HD, CAT, LIN, MRK</textarea>
+      </div>
+      <div class="pair">
+        <div class="field">
+          <label for="provider">Data</label>
+          <select id="provider"></select>
+        </div>
+        <div class="field">
+          <label for="asof">As of</label>
+          <input type="date" id="asof">
+        </div>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Alpha models</h2>
+      <div id="models"></div>
+    </div>
+
+    <div class="group">
+      <h2>Risk</h2>
+      <div class="pair">
+        <div class="field"><label for="maxpos">Max position</label><input type="number" id="maxpos" step="0.01" min="0.01" max="1"></div>
+        <div class="field"><label for="maxnames">Max names</label><input type="number" id="maxnames" step="1" min="1"></div>
+        <div class="field"><label for="gross">Max gross</label><input type="number" id="gross" step="0.05" min="0.05"></div>
+        <div class="field"><label for="cash">Cash floor</label><input type="number" id="cash" step="0.01" min="0" max="0.9"></div>
+        <div class="field"><label for="ddstop">Drawdown stop</label><input type="number" id="ddstop" step="0.01" min="0" placeholder="off"></div>
+        <div class="field"><label for="voltarget">Vol target</label><input type="number" id="voltarget" step="0.01" min="0" placeholder="off"></div>
+      </div>
+      <div class="field">
+        <label><input type="checkbox" id="shorts" style="width:auto;margin-right:7px"> Allow shorts</label>
+      </div>
+    </div>
+
+    <div class="group">
+      <h2>Costs &amp; cadence</h2>
+      <div class="pair">
+        <div class="field"><label for="commission">Commission bps</label><input type="number" id="commission" step="0.5" min="0"></div>
+        <div class="field"><label for="slippage">Slippage bps</label><input type="number" id="slippage" step="0.5" min="0"></div>
+        <div class="field"><label for="cadence">Rebalance</label><select id="cadence"></select></div>
+        <div class="field"><label for="years">Backtest years</label><input type="number" id="years" step="0.5" min="0.5" max="25" value="6"></div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="go" id="btn-run">Run one cycle</button>
+      <button class="go ghost" id="btn-backtest">Backtest</button>
+    </div>
+  </aside>
+
+  <main>
+    <div id="status"></div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" id="tab-cycle" role="tab" aria-selected="true" aria-controls="view-cycle">Cycle</button>
+      <button class="tab" id="tab-backtest" role="tab" aria-selected="false" aria-controls="view-backtest">Backtest</button>
+    </div>
+
+    <section id="view-cycle" role="tabpanel" aria-labelledby="tab-cycle">
+      <div id="cycle-body"><p class="empty">Set a universe and run a cycle. Every model's vote is shown, not just the verdict.</p></div>
+    </section>
+
+    <section id="view-backtest" role="tabpanel" aria-labelledby="tab-backtest" hidden>
+      <div id="backtest-body"><p class="empty">Walk the mandate through history at its rebalance cadence.</p></div>
+    </section>
+  </main>
+
+  <footer>
+    <p><strong>Research software.</strong> No orders are placed and this is not investment advice.
+    Backtested results are hypothetical, benefit from hindsight in universe selection, and are not
+    evidence of future performance.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const el = (tag, cls, txt) => { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; };
+const pct = (v, d = 1) => (v == null || !isFinite(v)) ? "—" : (v * 100).toFixed(d) + "%";
+const spct = (v, d = 2) => (v == null || !isFinite(v)) ? "—" : (v >= 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+const num = (v, d = 2) => (v == null || !isFinite(v)) ? "—" : v.toFixed(d);
+const usd = v => (v == null || !isFinite(v)) ? "—" : "$" + Math.round(v).toLocaleString();
+const shortUsd = v => Math.abs(v) >= 1e9 ? "$" + (v/1e9).toFixed(2) + "B"
+                    : Math.abs(v) >= 1e6 ? "$" + (v/1e6).toFixed(2) + "M"
+                    : Math.abs(v) >= 1e3 ? "$" + (v/1e3).toFixed(0) + "K" : "$" + v.toFixed(0);
+const toneOf = v => v > 0 ? "pos" : v < 0 ? "neg" : "dim";
+
+let CONFIG = null, BUSY = false, LAST_CYCLE = null, LAST_BACKTEST = null, LAST_REQUEST = null;
+
+/* ---- boot ---- */
+async function boot() {
+  let payload;
+  try {
+    const res = await fetch("/api/config");
+    payload = await res.json();
+    if (!res.ok) throw new Error(payload?.error || `server returned ${res.status}`);
+  } catch (e) {
+    return bootFailed(e.message || "the engine did not respond");
+  }
+  // A malformed config used to throw here and leave a blank page with no
+  // explanation. Validate what the UI actually depends on.
+  const missing = ["models", "providers", "cadences", "default_mandate"].filter(k => !payload?.[k]);
+  if (missing.length) {
+    return bootFailed(`the engine returned an incomplete config (missing: ${missing.join(", ")})`);
+  }
+  CONFIG = payload;
+  const d = CONFIG.default_mandate;
+
+  try {
+    buildUI(d);
+  } catch (e) {
+    return bootFailed("could not build the controls: " + e.message);
+  }
+}
+
+function bootFailed(detail) {
+  setStatus("err", "Could not start: " + detail + ".");
+  for (const id of ["#btn-run", "#btn-backtest"]) {
+    const b = $(id);
+    if (b) { b.disabled = true; b.title = "unavailable until the engine responds"; }
+  }
+  console.error("[aihf] boot failed:", detail);
+}
+
+function buildUI(d) {
+
+  fill($("#provider"), CONFIG.providers, d.data_provider);
+  fill($("#cadence"), CONFIG.cadences, d.rebalance);
+  $("#asof").value = CONFIG.today;
+  $("#asof").max = CONFIG.today;
+
+  $("#maxpos").value = d.risk.max_position_weight;
+  $("#maxnames").value = d.risk.max_names;
+  $("#gross").value = d.risk.max_gross_exposure;
+  $("#cash").value = d.risk.cash_floor;
+  $("#ddstop").value = d.risk.max_drawdown_stop ?? "";
+  $("#voltarget").value = "";
+  $("#shorts").checked = !!d.risk.allow_shorts;
+  $("#commission").value = d.costs.commission_bps;
+  $("#slippage").value = d.costs.slippage_bps;
+
+  buildModels(d.alpha_models || {});
+  syncProviderChip();
+  $("#provider").addEventListener("change", syncProviderChip);
+  $("#btn-run").addEventListener("click", runCycle);
+  $("#btn-backtest").addEventListener("click", runBacktest);
+  $("#tab-cycle").addEventListener("click", () => showTab("cycle"));
+  $("#tab-backtest").addEventListener("click", () => showTab("backtest"));
+}
+
+function fill(select, values, chosen) {
+  select.replaceChildren(...values.map(v => {
+    const o = el("option", null, v); o.value = v; o.selected = v === chosen; return o;
+  }));
+}
+
+function buildModels(defaults) {
+  const host = $("#models");
+  host.replaceChildren(...CONFIG.models.map(m => {
+    const row = el("div", "model");
+    const name = el("div", "name");
+    name.append(m.key, el("small", null, m.label));
+    const out = el("output", null, (defaults[m.key] ?? 0).toFixed(1));
+    const slider = el("input");
+    Object.assign(slider, { type: "range", min: 0, max: 3, step: 0.1, value: defaults[m.key] ?? 0 });
+    slider.dataset.key = m.key;
+    slider.title = m.description;
+    slider.setAttribute("aria-label", m.label + " weight");
+    const sync = () => {
+      out.textContent = Number(slider.value).toFixed(1);
+      row.classList.toggle("off", Number(slider.value) === 0);
+    };
+    slider.addEventListener("input", sync);
+    row.append(name, out, slider);
+    sync();
+    return row;
+  }));
+}
+
+function syncProviderChip() {
+  const p = $("#provider").value;
+  const chip = $("#provider-chip");
+  chip.textContent = p;
+  chip.className = p === "synthetic" ? "chip warn" : "chip";
+  chip.title = p === "synthetic"
+    ? "Deterministic sandbox. The numbers exercise the pipeline and say nothing about any real security."
+    : p === "yfinance"
+      ? "Fundamentals are stated as-of-today, so backtests carry look-ahead bias."
+      : "Point-in-time vendor data.";
+}
+
+/* ---- mandate assembly ---- */
+function readMandate() {
+  const alpha = {};
+  document.querySelectorAll("#models input[type=range]").forEach(s => {
+    const w = Number(s.value);
+    if (w > 0) alpha[s.dataset.key] = w;
+  });
+  const optional = id => { const v = $(id).value.trim(); return v === "" ? null : Number(v); };
+  const d = CONFIG.default_mandate;
+  return {
+    ...d,
+    rebalance: $("#cadence").value,
+    data_provider: $("#provider").value,
+    alpha_models: alpha,
+    risk: {
+      ...d.risk,
+      max_position_weight: Number($("#maxpos").value),
+      max_names: Number($("#maxnames").value),
+      max_gross_exposure: Number($("#gross").value),
+      max_net_exposure: Math.min(d.risk.max_net_exposure, Number($("#gross").value)),
+      cash_floor: Number($("#cash").value),
+      max_drawdown_stop: optional("#ddstop"),
+      vol_target: optional("#voltarget"),
+      allow_shorts: $("#shorts").checked,
+      min_net_exposure: $("#shorts").checked ? -0.5 : 0,
+    },
+    costs: { ...d.costs, commission_bps: Number($("#commission").value), slippage_bps: Number($("#slippage").value) },
+    llm: { ...d.llm },
+  };
+}
+
+const tickers = () => $("#tickers").value.split(/[\s,]+/).filter(Boolean);
+
+/* ---- requests ---- */
+function setStatus(kind, msg) {
+  $("#status").replaceChildren(kind ? el("div", "status " + kind, msg) : "");
+}
+
+function setBusy(on, msg) {
+  BUSY = on;
+  $("#btn-run").disabled = on;
+  $("#btn-backtest").disabled = on;
+  if (on) setStatus("busy", msg);
+}
+
+async function post(url, body) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || ("request failed: " + res.status));
+  return data;
+}
+
+async function runCycle() {
+  if (BUSY) return;
+  const syms = tickers();
+  if (!syms.length) return setStatus("err", "Add at least one ticker.");
+  showTab("cycle");
+  setBusy(true, `Running ${Object.keys(readMandate().alpha_models).length} models across ${syms.length} names…`);
+  try {
+    LAST_REQUEST = { mandate: readMandate(), tickers: syms, date: $("#asof").value };
+    LAST_CYCLE = await post("/api/run", LAST_REQUEST);
+    renderCycle(LAST_CYCLE);
+    setStatus(null);
+  } catch (e) {
+    setStatus("err", e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+async function runBacktest() {
+  if (BUSY) return;
+  const syms = tickers();
+  if (!syms.length) return setStatus("err", "Add at least one ticker.");
+  showTab("backtest");
+  const years = Number($("#years").value) || 5;
+  setBusy(true, `Walking ${years} years at ${$("#cadence").value} cadence… this runs the full model stack on every cycle.`);
+  try {
+    LAST_REQUEST = { mandate: readMandate(), tickers: syms, end: $("#asof").value, years };
+    LAST_BACKTEST = await post("/api/backtest", LAST_REQUEST);
+    renderBacktest(LAST_BACKTEST);
+    setStatus(null);
+  } catch (e) {
+    setStatus("err", e.message);
+  } finally {
+    setBusy(false);
+  }
+}
+
+function showTab(which) {
+  for (const t of ["cycle", "backtest"]) {
+    $("#tab-" + t).setAttribute("aria-selected", String(t === which));
+    $("#view-" + t).hidden = t !== which;
+  }
+}
+
+/* ---- downloads ---- */
+function saveFile(name, text, mime) {
+  const blob = new Blob([text], { type: (mime || "text/plain") + ";charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = el("a");
+  a.href = url; a.download = name;
+  d_body().append(a); a.click(); a.remove();
+  // Revoking immediately can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+const d_body = () => document.body;
+
+function csv(headers, rows) {
+  const cell = v => {
+    const s = v == null ? "" : String(v);
+    return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  };
+  return [headers.map(cell).join(","), ...rows.map(r => r.map(cell).join(","))].join("\n");
+}
+
+function stamp(prefix, ext) {
+  const slug = (CONFIG?.default_mandate?.name || "desk").toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  return `${slug}_${prefix}_${new Date().toISOString().slice(0, 10)}.${ext}`;
+}
+
+function downloadBar(buttons, note) {
+  const wrap = el("div", "downloads");
+  for (const b of buttons) {
+    const btn = el("button", "dl");
+    btn.type = "button";
+    btn.append(b.label, el("span", "ext", b.ext));
+    btn.addEventListener("click", async () => {
+      btn.disabled = true;
+      try { await b.run(); } catch (e) { setStatus("err", "Download failed: " + e.message); }
+      finally { btn.disabled = false; }
+    });
+    wrap.append(btn);
+  }
+  if (note) wrap.append(el("p", "dl-note", note));
+  return wrap;
+}
+
+/* ---- diverging bar ---- */
+function bar(score, max, gated) {
+  const b = el("div", "bar" + (gated ? " gate" : ""));
+  const w = Math.min(Math.abs(score) / (max || 1), 1) * 50;
+  const fill = el("i", score >= 0 ? "p" : "n");
+  fill.style.width = w.toFixed(1) + "%";
+  b.append(fill);
+  b.title = (score >= 0 ? "+" : "") + score.toFixed(3);
+  return b;
+}
+
+/* ---- cycle view ---- */
+function renderCycle(data) {
+  const host = $("#cycle-body");
+  host.replaceChildren();
+
+  const x = data.exposure;
+  const strip = el("div", "strip");
+  const cells = [
+    ["Equity", usd(x.equity), ""],
+    ["Cash", pct(x.cash_pct), x.cash_pct > 0.5 ? "dim" : ""],
+    ["Gross", pct(x.gross, 0), ""],
+    ["Net", pct(x.net, 0), ""],
+    ["Names", String(x.names), ""],
+    ["Orders", String(data.orders.length), ""],
+  ];
+  for (const [k, v, cls] of cells) {
+    const c = el("div", "cell");
+    c.append(el("span", "k", k), el("span", "v " + cls, v));
+    strip.append(c);
+  }
+  host.append(strip);
+
+  // Conviction ledger
+  const panel = el("div", "panel");
+  const h = el("h2", null, "Conviction ledger ");
+  h.append(el("span", null, `as of ${data.as_of} · tap a row for every model's vote`));
+  panel.append(h);
+
+  const led = el("div", "ledger");
+  const head = el("div", "lhead");
+  ["Ticker", "Action", "Now → target", "Blended score", "Conv", ""].forEach(t => head.append(el("div", null, t)));
+  led.append(head);
+
+  const peak = Math.max(...data.decisions.map(d => d.conviction), 0.2);
+  data.decisions.forEach((d, i) => {
+    const row = el("button", "lrow");
+    row.type = "button";
+    row.setAttribute("aria-expanded", "false");
+    row.setAttribute("aria-controls", "detail-" + i);
+
+    const signed = d.score;
+
+    const flow = el("div", "flow");
+    flow.append(pct(d.current_weight), " → ", el("b", null, pct(d.target_weight)));
+
+    row.append(
+      el("div", "sym", d.ticker),
+      el("div", "act " + d.action, d.action.toUpperCase()),
+      flow,
+      bar(signed, peak, d.rationale.includes("below conviction gate")),
+      el("div", "conv " + toneOf(signed), num(d.conviction)),
+      el("div", "caret", "▸"),
+    );
+
+    const detail = el("div", "detail");
+    detail.id = "detail-" + i;
+    detail.hidden = true;
+    detail.append(el("p", "why", d.rationale));
+
+    const mpeak = Math.max(...d.signals.map(s => Math.abs(s.contribution)), 0.05);
+    for (const s of d.signals) {
+      const m = el("div", "mrow");
+      m.append(
+        el("div", "mname", s.model),
+        bar(s.contribution, mpeak, s.conviction === 0),
+        el("div", "mval " + toneOf(s.score), (s.score >= 0 ? "+" : "") + num(s.score)),
+        el("div", "note", s.rationale),
+      );
+      detail.append(m);
+    }
+
+    row.addEventListener("click", () => {
+      const open = row.getAttribute("aria-expanded") === "true";
+      row.setAttribute("aria-expanded", String(!open));
+      detail.hidden = open;
+    });
+
+    led.append(row, detail);
+  });
+  panel.append(led);
+  host.append(panel);
+
+  // Risk + orders side by side
+  const risk = el("div", "panel");
+  risk.append(el("h2", null, "Risk manager"));
+  const notes = el("ul", "notes");
+  for (const n of data.risk_notes) {
+    const li = el("li", /cap|trim|throttl|DRAWDOWN|net |gross|scale/.test(n) ? "hit" : "", n);
+    notes.append(li);
+  }
+  risk.append(notes);
+  host.append(risk);
+
+  const orders = el("div", "panel");
+  orders.append(el("h2", null, "Orders"));
+  if (!data.orders.length) {
+    orders.append(el("p", "empty", "None — the book is already at target."));
+  } else {
+    orders.append(table(
+      ["Ticker", "Side", "Shares", "Notional"],
+      data.orders.map(o => [
+        o.ticker,
+        { text: o.side.toUpperCase(), cls: o.side === "buy" ? "pos" : "neg" },
+        Math.round(o.shares).toLocaleString(),
+        usd(o.shares * (data.prices[o.ticker] || 0)),
+      ]),
+    ));
+  }
+  host.append(orders);
+
+  const dl = el("div", "panel");
+  dl.append(el("h2", null, "Download"));
+  dl.append(downloadBar([
+    {
+      label: "Decisions", ext: "CSV",
+      run: () => saveFile(stamp("decisions", "csv"), csv(
+        ["ticker", "action", "current_weight", "target_weight", "conviction", "score", "rationale"],
+        data.decisions.map(x => [x.ticker, x.action, x.current_weight, x.target_weight, x.conviction, x.score, x.rationale]),
+      ), "text/csv"),
+    },
+    {
+      label: "Every model vote", ext: "CSV",
+      run: () => saveFile(stamp("signals", "csv"), csv(
+        ["ticker", "model", "direction", "conviction", "score", "contribution", "rationale"],
+        data.decisions.flatMap(x => x.signals.map(s =>
+          [x.ticker, s.model, s.direction, s.conviction, s.score, s.contribution, s.rationale])),
+      ), "text/csv"),
+    },
+    {
+      label: "Orders", ext: "CSV",
+      run: () => saveFile(stamp("orders", "csv"), csv(
+        ["ticker", "side", "shares", "price", "notional"],
+        data.orders.map(o => [o.ticker, o.side, o.shares, data.prices[o.ticker],
+                              (o.shares * (data.prices[o.ticker] || 0)).toFixed(2)]),
+      ), "text/csv"),
+    },
+    {
+      label: "Full cycle record", ext: "JSON",
+      run: () => saveFile(stamp("cycle", "json"), JSON.stringify(data, null, 2), "application/json"),
+    },
+    {
+      label: "Mandate", ext: "JSON",
+      run: () => saveFile(stamp("mandate", "json"), JSON.stringify(data.mandate, null, 2), "application/json"),
+    },
+  ], "The cycle record is the full audit trail — every model's vote and the risk manager's edits, not just the verdict."));
+  host.append(dl);
+}
+
+/* ---- backtest view ---- */
+function renderBacktest(data) {
+  const host = $("#backtest-body");
+  const m = data.metrics;
+  host.replaceChildren();
+
+  const strip = el("div", "strip");
+  const cells = [
+    ["Total return", spct(m.total_return), toneOf(m.total_return)],
+    ["CAGR", spct(m.cagr), toneOf(m.cagr)],
+    ["Max drawdown", pct(m.max_drawdown, 2), "neg"],
+    ["Sharpe", num(m.sharpe), toneOf(m.sharpe)],
+    ["Volatility", pct(m.volatility, 1), ""],
+    ["Turnover", pct(m.avg_turnover, 0), ""],
+  ];
+  for (const [k, v, cls] of cells) {
+    const c = el("div", "cell");
+    c.append(el("span", "k", k), el("span", "v " + cls, v));
+    strip.append(c);
+  }
+  host.append(strip);
+
+  const chart = el("div", "panel");
+  const ch = el("h2", null, "Equity and underwater ");
+  const legend = el("div", "legend");
+  legend.append(el("span", "key a"), "Strategy");
+  if (data.series.benchmark) legend.append(el("span", "key b"), data.mandate.benchmark);
+  ch.append(legend);
+  chart.append(ch);
+  chart.insertAdjacentHTML("beforeend", drawCharts(data.series));
+  chart.append(el("p", "empty", "Marked daily, not only on rebalance dates — a curve sampled at cadence hides most of the drawdown."));
+  host.append(chart);
+
+  if (m.benchmark_total_return != null) {
+    const vs = el("div", "panel");
+    vs.append(el("h2", null, "Versus " + data.mandate.benchmark));
+    vs.append(table(["Metric", "Value"], [
+      ["Benchmark return", { text: spct(m.benchmark_total_return), cls: toneOf(m.benchmark_total_return) }],
+      ["Excess return", { text: spct(m.excess_return), cls: toneOf(m.excess_return) }],
+      ["Alpha (ann.)", { text: spct(m.alpha), cls: toneOf(m.alpha) }],
+      ["Beta", num(m.beta)],
+      ["Tracking error", pct(m.tracking_error, 2)],
+      ["Information ratio", num(m.information_ratio)],
+    ]));
+    host.append(vs);
+  }
+
+  const book = el("div", "panel");
+  book.append(el("h2", null, "Ending book"));
+  const rows = Object.entries(data.positions).sort((a, b) => Math.abs(b[1].weight) - Math.abs(a[1].weight));
+  if (!rows.length) {
+    book.append(el("p", "empty", "Flat — no open positions."));
+  } else {
+    book.append(table(["Ticker", "Shares", "Weight", "Last", "Unrealized"], rows.map(([t, p]) => [
+      t,
+      Math.round(p.shares).toLocaleString(),
+      pct(p.weight),
+      num(p.last),
+      { text: (p.unrealized_pnl >= 0 ? "+" : "") + Math.round(p.unrealized_pnl).toLocaleString(), cls: toneOf(p.unrealized_pnl) },
+    ])));
+  }
+  host.append(book);
+
+  const log = el("div", "panel");
+  log.append(el("h2", null, "Recent cycles"));
+  log.append(table(["Date", "Equity", "Buys", "Sells", "Risk notes"], data.cycles.slice(-12).reverse().map(c => [
+    c.day, usd(c.equity), String(c.buys), String(c.sells),
+    { text: c.risk_notes.join("; "), cls: "note" },
+  ])));
+  host.append(log);
+
+  const dl = el("div", "panel");
+  dl.append(el("h2", null, "Download"));
+  const s = data.series;
+  dl.append(downloadBar([
+    {
+      label: "Tearsheet", ext: "HTML",
+      run: async () => {
+        setStatus("busy", "Rendering the tearsheet…");
+        try {
+          const sheet = await post("/api/tearsheet", LAST_REQUEST);
+          saveFile(sheet.filename, sheet.content, sheet.mime);
+          setStatus(null);
+        } catch (e) { setStatus("err", e.message); }
+      },
+    },
+    {
+      label: "Equity curve", ext: "CSV",
+      run: () => saveFile(stamp("equity", "csv"), csv(
+        s.benchmark ? ["date", "equity", "benchmark"] : ["date", "equity"],
+        s.dates.map((day, i) => s.benchmark ? [day, s.equity[i], s.benchmark[i]] : [day, s.equity[i]]),
+      ), "text/csv"),
+    },
+    {
+      label: "Ending book", ext: "CSV",
+      run: () => saveFile(stamp("positions", "csv"), csv(
+        ["ticker", "shares", "cost_basis", "last", "weight", "unrealized_pnl"],
+        Object.entries(data.positions).map(([t, p]) =>
+          [t, p.shares, p.cost_basis, p.last, p.weight, p.unrealized_pnl]),
+      ), "text/csv"),
+    },
+    {
+      label: "Cycle log", ext: "CSV",
+      run: () => saveFile(stamp("cycles", "csv"), csv(
+        ["date", "equity", "buys", "sells", "risk_notes"],
+        data.cycles.map(c => [c.day, c.equity, c.buys, c.sells, c.risk_notes.join("; ")]),
+      ), "text/csv"),
+    },
+    {
+      label: "Metrics", ext: "JSON",
+      run: () => saveFile(stamp("metrics", "json"),
+        JSON.stringify({ mandate: data.mandate, tickers: data.tickers, metrics: data.metrics }, null, 2),
+        "application/json"),
+    },
+  ], "The equity curve is the daily series, downsampled for the chart. Re-run at a shorter window for full daily resolution."));
+  host.append(dl);
+}
+
+function table(headers, rows) {
+  const t = el("table");
+  const thead = el("thead"), tr = el("tr");
+  headers.forEach(h => tr.append(el("th", null, h)));
+  thead.append(tr);
+  const tbody = el("tbody");
+  for (const r of rows) {
+    const row = el("tr");
+    for (const cell of r) {
+      const td = el("td");
+      if (cell && typeof cell === "object") { td.textContent = cell.text; td.className = cell.cls || ""; }
+      else td.textContent = cell;
+      row.append(td);
+    }
+    tbody.append(row);
+  }
+  t.append(thead, tbody);
+  return t;
+}
+
+/* ---- svg charts ---- */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function drawCharts(series) {
+  const W = 1000, H = 290, U = 100, L = 54, R = 12, T = 12, B = 22;
+  const eq = series.equity, bm = series.benchmark, dates = series.dates;
+  if (eq.length < 2) return '<p class="empty">Not enough data to plot.</p>';
+
+  const all = bm ? eq.concat(bm) : eq;
+  let lo = Math.min(...all), hi = Math.max(...all);
+  const padv = (hi - lo) * 0.08 || hi * 0.05 || 1;
+  lo -= padv; hi += padv;
+  const X = i => L + (W - L - R) * (i / (eq.length - 1));
+  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const pts = arr => arr.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+
+  let grid = "", ylab = "";
+  for (const f of [0, 0.25, 0.5, 0.75, 1]) {
+    const v = lo + (hi - lo) * f, y = Y(v);
+    grid += `<line class="gridline" x1="${L}" y1="${y.toFixed(1)}" x2="${W - R}" y2="${y.toFixed(1)}"/>`;
+    ylab += `<text class="tick" x="${L - 8}" y="${(y + 3.5).toFixed(1)}" text-anchor="end">${esc(shortUsd(v))}</text>`;
+  }
+  let xlab = "";
+  for (const i of [...new Set([0, (eq.length / 4) | 0, (eq.length / 2) | 0, (3 * eq.length / 4) | 0, eq.length - 1])]) {
+    xlab += `<text class="tick" x="${X(i).toFixed(1)}" y="${H - 5}" text-anchor="middle">${esc(dates[i].slice(0, 7))}</text>`;
+  }
+
+  // underwater, sharing the x-axis above it
+  let peakv = -Infinity;
+  const dd = eq.map(v => { peakv = Math.max(peakv, v); return v / peakv - 1; });
+  const worst = Math.min(...dd) || -0.01;
+  const UY = v => 8 + (U - 30) * (v / worst);
+  const ddPath = `M ${L},8 L ` + dd.map((v, i) => `${X(i).toFixed(1)},${UY(v).toFixed(1)}`).join(" L ") +
+                 ` L ${X(dd.length - 1).toFixed(1)},8 Z`;
+
+  return `
+<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Equity curve">
+  ${grid}
+  ${bm ? `<polyline class="bm" points="${pts(bm)}"/>` : ""}
+  <polyline class="eq" points="${pts(eq)}"/>
+  ${ylab}${xlab}
+</svg>
+<svg class="chart" viewBox="0 0 ${W} ${U}" role="img" aria-label="Drawdown from prior peak, worst ${(worst * 100).toFixed(1)} percent">
+  <line class="gridline" x1="${L}" y1="8" x2="${W - R}" y2="8"/>
+  <path class="dd" d="${ddPath}"/>
+  <text class="tick" x="${L - 8}" y="11" text-anchor="end">0%</text>
+  <text class="tick" x="${L - 8}" y="${(UY(worst) + 3).toFixed(1)}" text-anchor="end">${(worst * 100).toFixed(0)}%</text>
+</svg>`;
+}
+
+boot();
+</script>
+</body>
+</html>

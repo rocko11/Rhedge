@@ -1,0 +1,14 @@
+# Repo-root config, for connecting this repository to Netlify directly.
+# (The build also writes its own netlify.toml *inside* dist/, which is what
+# `netlify deploy --dir dist` and drag-and-drop use. This one is for the
+# Git-connected flow, where Netlify runs the build itself.)
+[build]
+  command = "pip install . && aihf build --out dist"
+  publish = "dist"
+
+[build.environment]
+  PYTHON_VERSION = "3.12"
+
+# To deploy against a real backend instead of running in the browser, set
+# AIHF_API_BASE in Netlify's environment and use:
+#   command = "pip install . && aihf build --out dist --api-base $AIHF_API_BASE"
