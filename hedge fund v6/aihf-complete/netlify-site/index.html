@@ -897,58 +897,88 @@ function drawCharts(series) {
 boot();
 </script>
 <script>
-/* ── Cestimator → Deal Builder import handler ── */
+/* ── Cestimator import + full 6-tab Excel export ── */
 (function(){
-  var raw;
-  try{ raw=localStorage.getItem('cestimator_to_dealbuilder'); }catch(e){}
-  if(!raw) return;
-  try{
-    var d=JSON.parse(raw);
-    if(!d||d._source!=='cestimator') return;
-    window._cestimatorData=d;
-    localStorage.removeItem('cestimator_to_dealbuilder');
+  /* import handler */
+  var raw; try{ raw=localStorage.getItem('cestimator_to_dealbuilder'); }catch(e){}
+  if(raw){ try{
+    var d=JSON.parse(raw); if(d&&d._source==='cestimator'){ window._cestimatorData=d; localStorage.removeItem('cestimator_to_dealbuilder'); }
+    function setF(id,val){ if(val===undefined||val===null||val==='') return; var el=document.getElementById('f_'+id); if(!el) return; el.value=val; ['input','change'].forEach(function(ev){ el.dispatchEvent(new Event(ev,{bubbles:true})); }); }
+    function autoFill(){ var d2=window._cestimatorData; if(!d2) return; setTimeout(function(){ setF('projectName',d2.projectName); setF('address',d2.address); setF('gba',d2.gba); setF('nba',d2.nba); setF('units',d2.units); setF('avgUnitSF',d2.avgUnitSF); setF('stories',d2.stories); setF('hardCostSF',d2.hardCostSF); setF('contingency',d2.contPct); },150); }
+    var _orig=window.renderStep; if(typeof _orig==='function'){ window.renderStep=function(){ _orig.apply(this,arguments); autoFill(); }; }
+    var t=setInterval(function(){ if(!document.getElementById('f_projectName')) return; clearInterval(t); autoFill(); var toast=document.getElementById('toast'); if(toast){ toast.textContent='✔ Imported from Cestimator.'; toast.className='toast show'; setTimeout(function(){ toast.className='toast'; },7000); } },150);
+  }catch(e){ console.warn('cestimator import:',e); } }
 
-    function setF(id,val){
-      if(val===undefined||val===null||val==='') return;
-      var el=document.getElementById('f_'+id);
-      if(!el) return;
-      el.value=val;
-      ['input','change'].forEach(function(ev){
-        el.dispatchEvent(new Event(ev,{bubbles:true}));
-      });
-    }
+  /* XLSX loader */
+  window._loadXLSX=function(){ return new Promise(function(res,rej){ if(window.XLSX) return res(window.XLSX); var s=document.createElement('script'); s.src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload=function(){ res(window.XLSX); }; s.onerror=rej; document.head.appendChild(s); }); };
 
-    function autoFill(){
-      var d2=window._cestimatorData; if(!d2) return;
-      setTimeout(function(){
-        setF('projectName', d2.projectName);
-        setF('address',     d2.address);
-        setF('gba',         d2.gba);
-        setF('nba',         d2.nba);
-        setF('units',       d2.units);
-        setF('avgUnitSF',   d2.avgUnitSF);
-        setF('stories',     d2.stories);
-        setF('hardCostSF',  d2.hardCostSF);
-        setF('contingency', d2.contPct);
-      }, 150);
-    }
-
-    var _orig=window.renderStep;
-    if(typeof _orig==='function'){
-      window.renderStep=function(){ _orig.apply(this,arguments); autoFill(); };
-    }
-
-    var t=setInterval(function(){
-      if(!document.getElementById('f_projectName')) return;
-      clearInterval(t); autoFill();
-      var toast=document.getElementById('toast');
-      if(toast){
-        toast.textContent='✔ Imported from Cestimator — building metrics & hard costs pre-filled.';
-        toast.className='toast show';
-        setTimeout(function(){ toast.className='toast'; },7000);
-      }
-    },150);
-  }catch(e){ console.warn('cestimator import:',e); }
+  /* Full 6-tab proforma */
+  window.generateExcelFile=function(){
+    var btn=document.getElementById('dlExcelBtn'); var old=btn?btn.textContent:null;
+    if(btn){ btn.disabled=true; btn.textContent='⏳ Building…'; }
+    window._loadXLSX().then(function(X){
+      var M=(typeof computeModel==='function')?computeModel():{};
+      var g=function(id){ var el=document.getElementById('f_'+id); return el?el.value:''; };
+      var nm=g('projectName')||'Deal', ad=g('address')||'', sp=g('sponsor')||'P National Group';
+      var cd=window._cestimatorData;
+      var wb=X.utils.book_new();
+      var R=function(v){ return Math.round(v||0); };
+      var Pct=function(v){ return +((v||0)*100).toFixed(2)+'%'; };
+      var ap=function(wb,rows,name,cols){ var ws=X.utils.aoa_to_sheet(rows); if(cols) ws['!cols']=cols; X.utils.book_append_sheet(wb,ws,name); };
+      ap(wb,[
+        [nm+' — PROFORMA'],['By: '+sp,'','Addr: '+ad],[],
+        ['PROPERTY','Value','Unit'],
+        ['GBA',cd?cd.gba:M.gba,'SF'],['NBA',cd?cd.nba:M.nba,'SF'],
+        ['Efficiency',cd?Pct(cd.nba/cd.gba):Pct(M.eff),''],
+        ['Units',cd?cd.units:M.units,'ea'],['Avg Unit SF',cd?cd.avgUnitSF:(M.nba&&M.units?R(M.nba/M.units):''),'SF'],
+        ['Stories',cd?cd.stories:'',''],['Retail SF',M.rsf,'SF'],['Parking',M.park,'ea'],[],
+        ['FINANCING','Value'],['Loan',R(M.loan),'$'],['LTC',Pct(M.ltc)],['LTV',Pct(M.ltv)],[],
+        ['VALUATION','Value'],['Cap Rate',Pct(M.cap)],['Exit Cap',Pct(M.exitCap)],
+        ['Stab. NOI',R(M.noi),'$'],['Value',R(M.val),'$'],['DSCR',M.dscr?+M.dscr.toFixed(2)+'x':''],
+      ],'Assumptions',[{wch:34},{wch:18},{wch:10}]);
+      ap(wb,[
+        [nm+' — USES OF FUNDS'],[],['Category','Amount ($)','% of Total'],
+        ['Land',R(M.uLand),Pct(M.uLand/M.tc)],
+        ['Hard Costs',(cd&&cd.hardCostTotal)||R(M.uHard),Pct(((cd&&cd.hardCostTotal)||M.uHard)/M.tc)],
+        ['Soft Costs',R(M.uSoft),Pct(M.uSoft/M.tc)],['Developer Fee',R(M.uDev),Pct(M.uDev/M.tc)],
+        ['Financing',R(M.uFin),Pct(M.uFin/M.tc)],['Contingency',R(M.uCont),Pct(M.uCont/M.tc)],
+        ['Reserves/Misc',R((M.uRes||0)+(M.uMisc||0)),Pct(((M.uRes||0)+(M.uMisc||0))/M.tc)],[],
+        ['TOTAL',R(M.tc),'100%'],[],
+        ['Cost/Unit',R(M.tc/(M.units||1)),'$/unit'],['Cost/SF',R(M.tc/((cd?cd.gba:0)||M.gba||1)),'$/SF'],
+      ],'Uses of Funds',[{wch:40},{wch:18},{wch:12}]);
+      var hdr3; if(cd&&cd.divisions&&cd.divisions.length){
+        hdr3=[[nm+' — HARD COST DETAIL (Cestimator)'],[cd.projectName||nm],['Exported: '+(cd.exportedAt?cd.exportedAt.slice(0,10):'')],[],['Division','Amount ($)','% of Direct','Items']];
+        cd.divisions.forEach(function(dv){ hdr3.push([dv.code,dv.total,Pct(dv.pct),dv.items?dv.items.length:'']); if(dv.items){ dv.items.forEach(function(it){ hdr3.push(['  '+it.name,it.ext,'',it.qty+' '+it.unit+' @ $'+it.price]); }); } });
+        hdr3.push([],['Direct',cd.hardCostDirect],['Total (w/ GC)',cd.hardCostTotal],['$/SF',cd.hardCostSF],['Labor Hrs',cd.totalLaborHrs],['Work Days',cd.projWorkDays]);
+      } else { hdr3=[[nm+' — HARD COST DETAIL'],['No Cestimator import — run takeoff & click Send to Deal Builder'],[],['Item','Amount'],['Construction',R(M.uHard)],['Soft',R(M.uSoft)],['Total',R(M.tc)]]; }
+      ap(wb,hdr3,'Hard Cost Detail',[{wch:50},{wch:18},{wch:12},{wch:30}]);
+      ap(wb,[
+        [nm+' — INCOME & OPEX'],[],['REVENUE','Annual ($)','$/SF NBA'],
+        ['Residential',R(M.iRes),M.nba?R(M.iRes/M.nba):''],['Retail',R(M.iRet),M.rsf?R(M.iRet/M.rsf):''],
+        ['Parking',R(M.iPark),''],['EGI',R(M.egi),M.nba?R(M.egi/M.nba):''],[],
+        ['OPERATING EXPENSES','Annual ($)','$/SF NBA'],
+        ['Mgmt',R(M.eMgmt),M.nba?R(M.eMgmt/M.nba):''],['Taxes',R(M.eTax),M.nba?R(M.eTax/M.nba):''],
+        ['Insurance',R(M.eIns),M.nba?R(M.eIns/M.nba):''],['Utilities',R(M.eUtil),M.nba?R(M.eUtil/M.nba):''],
+        ['Repairs',R(M.eMaint),M.nba?R(M.eMaint/M.nba):''],['Payroll',R(M.ePay),M.nba?R(M.ePay/M.nba):''],
+        ['Reserve',R(M.eResv),M.nba?R(M.eResv/M.nba):''],['Total OpEx',R(M.opex),M.nba?R(M.opex/M.nba):''],[],
+        ['NOI',R(M.noi),M.nba?R(M.noi/M.nba):''],[],['Debt Service',R(M.ds)],['DSCR',M.dscr?+M.dscr.toFixed(2)+'x':''],['CF Before Tax',R(M.cfBT)],
+      ],'Op. Cash Flow',[{wch:34},{wch:16},{wch:12}]);
+      var t5=[[nm+' — ANNUAL CF'],[],['Year','EGI','OpEx','NOI','Debt Svc','CF BT','DSCR']];
+      (M.yrs||[]).forEach(function(y){ t5.push(['Yr '+y.y,R(y.egi),R(y.opex),R(y.noi),R(y.ds),R(y.cf),y.dscr?+y.dscr.toFixed(2)+'x':'']); });
+      if(M.exit){ t5.push([],['EXIT'],['Sale Price',R(M.exit.price||0)],['Costs',R(M.exit.costs||0)],['Net',R(M.exit.net||0)]); if(M.exit.em) t5.push(['EM',+M.exit.em.toFixed(2)+'x']); if(M.exit.irr) t5.push(['IRR',Pct(M.exit.irr)]); }
+      ap(wb,t5,'Annual CF',[{wch:10},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:8}]);
+      var t6=[[nm+' — CAPITAL STACK'],[],['Source','Amount ($)','% of Total'],
+        ['Senior Loan',R(M.loan),Pct(M.tc?M.loan/M.tc:0)],['LP Equity',R(M.lpEq),Pct(M.tc?M.lpEq/M.tc:0)],
+        ['GP Equity',R(M.gpEq),Pct(M.tc?M.gpEq/M.tc:0)],['Total Equity',R(M.eq),Pct(M.tc?M.eq/M.tc:0)],
+        ['TOTAL SOURCES',R((M.loan||0)+(M.eq||0)),'100%'],[],['Returns','Value'],
+        ['Total Dev Cost',R(M.tc)],['Stab. NOI',R(M.noi)],['Value',R(M.val)],['LTV',Pct(M.ltv)],
+      ];
+      if(M.exit){ if(M.exit.em) t6.push(['Equity Multiple',+M.exit.em.toFixed(2)+'x']); if(M.exit.irr) t6.push(['IRR',Pct(M.exit.irr)]); }
+      ap(wb,t6,'Capital Stack',[{wch:34},{wch:18},{wch:16}]);
+      X.writeFile(wb,nm.replace(/[^a-z0-9]+/gi,'_').toLowerCase()+'_proforma.xlsx');
+      if(btn){ btn.disabled=false; btn.textContent=old; }
+    }).catch(function(e){ if(btn){ btn.disabled=false; btn.textContent=old; } alert('Export failed: '+(e&&e.message||e)); });
+  };
 })();
 </script>
 </body>
