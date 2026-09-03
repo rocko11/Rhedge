@@ -896,5 +896,60 @@ function drawCharts(series) {
 
 boot();
 </script>
+<script>
+/* ── Cestimator → Deal Builder import handler ── */
+(function(){
+  var raw;
+  try{ raw=localStorage.getItem('cestimator_to_dealbuilder'); }catch(e){}
+  if(!raw) return;
+  try{
+    var d=JSON.parse(raw);
+    if(!d||d._source!=='cestimator') return;
+    window._cestimatorData=d;
+    localStorage.removeItem('cestimator_to_dealbuilder');
+
+    function setF(id,val){
+      if(val===undefined||val===null||val==='') return;
+      var el=document.getElementById('f_'+id);
+      if(!el) return;
+      el.value=val;
+      ['input','change'].forEach(function(ev){
+        el.dispatchEvent(new Event(ev,{bubbles:true}));
+      });
+    }
+
+    function autoFill(){
+      var d2=window._cestimatorData; if(!d2) return;
+      setTimeout(function(){
+        setF('projectName', d2.projectName);
+        setF('address',     d2.address);
+        setF('gba',         d2.gba);
+        setF('nba',         d2.nba);
+        setF('units',       d2.units);
+        setF('avgUnitSF',   d2.avgUnitSF);
+        setF('stories',     d2.stories);
+        setF('hardCostSF',  d2.hardCostSF);
+        setF('contingency', d2.contPct);
+      }, 150);
+    }
+
+    var _orig=window.renderStep;
+    if(typeof _orig==='function'){
+      window.renderStep=function(){ _orig.apply(this,arguments); autoFill(); };
+    }
+
+    var t=setInterval(function(){
+      if(!document.getElementById('f_projectName')) return;
+      clearInterval(t); autoFill();
+      var toast=document.getElementById('toast');
+      if(toast){
+        toast.textContent='✔ Imported from Cestimator — building metrics & hard costs pre-filled.';
+        toast.className='toast show';
+        setTimeout(function(){ toast.className='toast'; },7000);
+      }
+    },150);
+  }catch(e){ console.warn('cestimator import:',e); }
+})();
+</script>
 </body>
 </html>
